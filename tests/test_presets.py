@@ -59,6 +59,6 @@ def test_dreissig_prozent_gezielt():
 def test_reiner_zufall():
     s, e = _erg("Reiner Zufall")
     kurven = e["kurven"]
-    assert kurven["exp3"].ende == pytest.approx(262, rel=0.1) and kurven["ts"].ende == pytest.approx(68, rel=0.15)
+    assert kurven["exp3"].ende == pytest.approx(263, rel=0.1) and kurven["ts"].ende == pytest.approx(68, rel=0.15)
     assert kurven["exp3"].ende > 3 * kurven["ts"].ende and kurven["exp3"].ende < e["schranke"]
     assert V.verdikt_ucb1(s, e)[0] == "success" and V.verdikt_exp3(s, e)[0] == "success"

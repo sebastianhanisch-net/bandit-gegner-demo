@@ -178,3 +178,35 @@ def test_steigung_und_urteilsgrenzen():
     assert ev.steigung(-4, 100) == ("ohne", None)
     assert ev.steigung(2, 4) == ("klein", None)
     assert ev.steigung(10, 4) == ("klein", None)
+
+
+def test_exp_fest_ist_genau():
+    x = np.concatenate([-np.linspace(0.0, 40.0, 4001), -np.linspace(40.0, 699.0, 700)])
+    soll = np.array([math.exp(v) for v in x])
+    assert np.all(np.abs(A.exp_fest(x) - soll) <= 5e-16 * soll)
+    assert A.exp_fest(0.0) == 1.0 and A.exp_fest(-701.0) == 0.0 and A.exp_fest(-1e9) == 0.0
+
+
+def test_exp_fest_ist_bitgleich_auf_jeder_plattform():
+    """Absichtlich bitgenau: die Funktion nutzt nur Grundrechenarten. Weicht eine Stelle ab, rechnet EXP3 auf dieser Plattform andere Verläufe als die vorgerechnete Tabelle."""
+    ist = [float(v).hex() for v in A.exp_fest(np.array([-0.1, -1.0, -7.5, -123.456, -650.0]))]
+    assert ist == ["0x1.cf46d99d52b3ap-1", "0x1.78b56362cef38p-2", "0x1.21f9ba40f31d5p-11", "0x1.da9fb9e4ee720p-179", "0x1.300ff6c7c2e28p-938"]
+
+
+def test_exp3_nutzt_keine_exp_funktion_der_plattform(monkeypatch):
+    def verboten(*_):
+        raise AssertionError("EXP3 darf die exp/log-Funktionen der Plattform nicht nutzen")
+
+    for modul, name in ((np, "exp"), (np, "log"), (math, "exp"), (math, "log")):
+        monkeypatch.setattr(modul, name, verboten)
+    alg = A.EXP3(3, 4, A.exp3_eta(4, 100), 1)
+    for t in range(20):
+        a = alg.choose(t)
+        alg.update(a, np.ones(3))
+
+
+def test_exp3_langer_lauf_trifft_dieselben_ziehungen():
+    """Probe über 5000 Runden: schon eine Abweichung in der letzten Stelle von P verstärkt sich und ändert die Ziehungen."""
+    tab = Tb.mischung(2026, 20, 5000, 3, 0.1, 0.15)
+    sp = G.spiele(A.EXP3(20, 3, A.exp3_eta(3, 5000), 2026), tab, [5000])
+    assert sp.zuege.sum(axis=0).tolist() == [38541, 29722, 31737]

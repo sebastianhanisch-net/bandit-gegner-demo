@@ -55,7 +55,7 @@ def _skalar_thompson(tab, K, seed, lauf):
 def _skalar_exp3(tab, K, eta, seed, lauf):
     L, ertrag = [0.0] * K, 0
     for t, zeile in enumerate(tab):
-        w = np.exp(-eta * (np.array(L) - min(L))).tolist()          # dieselbe Exponentialfunktion wie der Kern, sonst kann die letzte Stelle zwischen Plattformen abweichen
+        w = [math.exp(-eta * (x - min(L))) for x in L]              # unabhängig vom Kern (eigene exp-Funktion); bei T = 300 ändert die letzte Stelle keine Ziehung
         P = [x / sum(w) for x in w]
         u, c, a = _u(seed, 4, lauf, 0, t), 0.0, K - 1
         for k in range(K):

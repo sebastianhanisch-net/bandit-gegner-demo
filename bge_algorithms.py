@@ -4,7 +4,11 @@
   Gleichstand: kleinster Index („min“), größter Index („max“) oder Los („zufall“, wie in der Demo „Bandit“). Der Vergleich ist exakt: Gleiche (n, Summe) geben bitgleiche Werte.
 * **Thompson Sampling** (Beta(1,1)): größte Beta-Ziehung.
 * **EXP3** (Lattimore und Szepesvári, Algorithmus 9): Schätzer S_i = S_i + 1 - I{A = i}(1 - X)/P_i, P proportional zu exp(eta S). Die Konstante 1 kürzt sich; gerechnet wird mit L = Summe I{A = i}(1 - X)/P_i
-  und P proportional zu exp(-eta L). eta = Faktor * sqrt(2 ln K / (T K)) (Satz 11.2, Faktor 1), T ist der vorab angenommene Horizont."""
+  und P proportional zu exp(-eta L). eta = Faktor * sqrt(2 ln K / (T K)) (Satz 11.2, Faktor 1), T ist der vorab angenommene Horizont.
+
+EXP3 muss auf jeder Plattform bitgleich rechnen: eine selten gezogene Station bekommt den Schätzer 1/P, und damit verstärkt sich eine Abweichung in der letzten Stelle von P über die Runden, bis andere Stationen
+gezogen werden (gemessen: eine Stelle in exp ändert den mittleren Regret bei T = 10.000). Die exp-Funktionen der Plattformen (libm, NumPy-SIMD) unterscheiden sich in der letzten Stelle. Deshalb nutzt EXP3 nur
+Operationen, die IEEE 754 exakt festlegt (+, -, *, /, sqrt, Skalieren mit Zweierpotenzen), dazu `exp_fest` und feste Werte für ln K."""
 
 import math
 
@@ -14,6 +18,27 @@ import bge_rng as R_
 
 TIE_REGELN = ("min", "max", "zufall")
 _BLOCK = 256
+
+# ln K als feste Gleitkommazahlen (K = 2 bis 10, die Grenzen der Demo)
+LN_K = {2: 0.6931471805599453, 3: 1.0986122886681098, 4: 1.3862943611198906, 5: 1.6094379124341003, 6: 1.791759469228055,
+        7: 1.9459101490553132, 8: 2.0794415416798357, 9: 2.1972245773362196, 10: 2.302585092994046}
+
+# ln 2 in zwei Teilen (der obere hat hinten Nullen, k * LN2_HOCH ist deshalb exakt) und die Taylor-Koeffizienten 1/n!
+_LN2_HOCH, _LN2_TIEF = 6.93147180369123816490e-01, 1.90821492927058770002e-10
+_EINS_DURCH_LN2 = 1.44269504088896338700
+_KOEFFIZIENTEN = tuple(1.0 / math.factorial(n) for n in range(13, -1, -1))
+
+
+def exp_fest(x) -> np.ndarray:
+    """e^x für x <= 0, auf jeder Plattform bitgleich (nur Grundrechenarten): x = k ln 2 + r mit |r| <= ln 2 / 2, Taylor-Polynom in r, Skalieren mit 2^k. Unter -700 ist der Wert 0."""
+    x = np.asarray(x, dtype=np.float64)
+    y = np.maximum(x, -700.0)
+    k = np.rint(y * _EINS_DURCH_LN2)
+    r = (y - k * _LN2_HOCH) - k * _LN2_TIEF
+    p = np.full_like(r, _KOEFFIZIENTEN[0])
+    for c in _KOEFFIZIENTEN[1:]:
+        p = p * r + c
+    return np.where(x < -700.0, 0.0, np.ldexp(p, k.astype(np.int32)))
 
 
 class _Zufall:
@@ -80,7 +105,7 @@ class Thompson:
 
 def exp3_eta(K: int, T: int, faktor: float = 1.0) -> float:
     """Lernrate aus Satz 11.2, mit Faktor; T ist der angenommene Horizont."""
-    return faktor * math.sqrt(2.0 * math.log(K) / (T * K))
+    return faktor * math.sqrt(2.0 * LN_K[K] / (T * K))
 
 
 class EXP3:
@@ -92,8 +117,8 @@ class EXP3:
         self.P = None
 
     def probs(self) -> np.ndarray:
-        w = np.exp(-self.eta * (self.L - self.L.min(axis=1, keepdims=True)))
-        return w / w.sum(axis=1, keepdims=True)
+        w = exp_fest(-self.eta * (self.L - self.L.min(axis=1, keepdims=True)))
+        return w / np.cumsum(w, axis=1)[:, -1:]                  # Summe der Reihe nach, nicht plattformabhängig gruppiert
 
     def choose(self, t: int) -> np.ndarray:
         self.P = self.probs()

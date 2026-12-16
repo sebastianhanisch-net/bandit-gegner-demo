@@ -45,7 +45,7 @@ def test_falle_andere_regeln():
 def test_falle_thompson_und_exp3():
     assert [_falle(K, "ts")["r"][100000] for K in (2, 3, 5, 10)] == pytest.approx([119.5, 97, 72, 55], abs=1)
     exp3 = [_falle(K, "exp3")["r"][100000] for K in (2, 3, 5, 10)]
-    assert exp3 == pytest.approx([39, 11, 15, 12], abs=1) and max(exp3) < 40
+    assert exp3 == pytest.approx([38, 11, 16, 12], abs=1) and max(exp3) < 40
     se = [T.zelle("falle", f"K{K}")["exp3"]["r"][3][1] for K in (2, 3, 5, 10)]
     assert se == pytest.approx([16, 14, 12, 9], abs=1)
 
@@ -152,7 +152,7 @@ def test_anteil_an_der_schranke_je_horizont():
     assert T.spanne(100, "zu_schranke") == pytest.approx((0.07, 0.41), abs=0.005)
     assert T.spanne(1000, "zu_schranke") == pytest.approx((0.20, 0.69), abs=0.005)
     lang = [z["zu_schranke"] for z in T.preis_zeilen() if z["T"] >= 10000]
-    assert (min(lang), max(lang)) == pytest.approx((0.52, 0.70), abs=0.006)
+    assert (min(lang), max(lang)) == pytest.approx((0.53, 0.70), abs=0.006)
     wurzel = [z["exp3"] / math.sqrt(z["T"] * z["K"] * math.log(z["K"])) for z in T.preis_zeilen() if z["T"] >= 10000]
     assert (min(wurzel), max(wurzel)) == pytest.approx((0.74, 0.99), abs=0.005)
 
@@ -161,11 +161,11 @@ def test_verhaeltnisse_gegen_ucb1_und_thompson():
     assert T.spanne(100, "zu_ucb1") == pytest.approx((1.00, 1.09), abs=0.005)
     assert T.spanne(1000, "zu_ucb1") == pytest.approx((0.95, 1.14), abs=0.005)
     assert T.spanne(10000, "zu_ucb1") == pytest.approx((0.77, 1.57), abs=0.005)
-    assert T.spanne(100000, "zu_ucb1") == pytest.approx((0.71, 3.03), abs=0.005)
+    assert T.spanne(100000, "zu_ucb1") == pytest.approx((0.72, 3.02), abs=0.005)
     assert T.spanne(100, "zu_ts") == pytest.approx((1.02, 1.75), abs=0.005)
     assert T.spanne(1000, "zu_ts") == pytest.approx((1.06, 3.80), abs=0.005)
-    assert T.spanne(10000, "zu_ts") == pytest.approx((1.63, 8.32), abs=0.005)
-    assert T.spanne(100000, "zu_ts") == pytest.approx((3.85, 18.77), abs=0.01)
+    assert T.spanne(10000, "zu_ts") == pytest.approx((1.63, 8.33), abs=0.005)
+    assert T.spanne(100000, "zu_ts") == pytest.approx((3.86, 18.66), abs=0.01)
 
 
 def test_zaehlungen_mindestens_doppelt_so_viel():
@@ -173,7 +173,7 @@ def test_zaehlungen_mindestens_doppelt_so_viel():
     assert [T.preis_zaehlung(t)["gegen_ucb1"] for t in C.ZEITEN_LANG] == [0, 0, 0, 1]
     assert T.preis_zaehlung(100000, 2.5)["gegen_ucb1"] == 1
     bei = sorted(z["zu_ucb1"] for z in T.preis_zeilen() if z["T"] == 100000)
-    assert bei[-1] == pytest.approx(3.03, abs=0.01) and bei[-2] == pytest.approx(2.00, abs=0.01)
+    assert bei[-1] == pytest.approx(3.02, abs=0.01) and bei[-2] == pytest.approx(2.00, abs=0.01)
     assert sum(z < 1 for z in bei) == 3
 
 
@@ -181,8 +181,8 @@ def test_zaehlungen_ueber_die_zufalls_seeds():
     assert [T.probe_zaehlung(t, "ts") for t in C.ZEITEN_LANG] == [(0, 0), (2, 4), (7, 8), (9, 9)]
     assert [T.probe_zaehlung(t, "ucb1") for t in C.ZEITEN_LANG] == [(0, 0), (0, 0), (0, 0), (1, 2)]
     assert {sum(z["zu_ucb1"] < 1 for z in T.preis_zeilen(seed=s) if z["T"] == 100000) for s in T.alle_seeds()} == {3}
-    assert T.probe_spanne(100000, "zu_ucb1") == pytest.approx((0.68, 3.14), abs=0.005)
-    assert T.probe_spanne(100000, "zu_ts") == pytest.approx((3.2, 19.0), abs=0.05)
+    assert T.probe_spanne(100000, "zu_ucb1") == pytest.approx((0.68, 3.15), abs=0.005)
+    assert T.probe_spanne(100000, "zu_ts") == pytest.approx((3.2, 18.9), abs=0.05)
     assert min(T.probe_spanne(t, "zu_schranke")[0] for t in (10000, 100000)) == pytest.approx(0.51, abs=0.005)
     assert max(T.probe_spanne(t, "zu_schranke")[1] for t in (10000, 100000)) == pytest.approx(0.72, abs=0.005)
 
@@ -197,15 +197,15 @@ def test_harte_instanz():
 
 def test_lernrate_und_horizont():
     faktoren = {z["faktor"]: z["regret"] for z in T.eta_zeilen() if z["horizont"] == 1.0}
-    assert [faktoren[f] for f in C.ETA_FAKTOREN] == pytest.approx([594, 416, 277, 221, 270, 406, 529], abs=1)
+    assert [faktoren[f] for f in C.ETA_FAKTOREN] == pytest.approx([594, 416, 277, 219, 267, 398, 541], abs=1)
     horizonte = {z["horizont"]: z["regret"] for z in T.eta_zeilen() if z["faktor"] == 1.0}
-    assert [horizonte[h] for h in (0.01, 0.1, 10.0, 100.0)] == pytest.approx([452, 242, 538, 727], abs=1)
+    assert [horizonte[h] for h in (0.01, 0.1, 10.0, 100.0)] == pytest.approx([450, 246, 538, 727], abs=1)
     assert T.gleichverteilung_regret() == pytest.approx(800)
     assert min(faktoren, key=faktoren.get) == 2.0
     # außerhalb der Einstellung aus Satz 11.2 kann der Pseudo-Regret (also erst recht der Regret im Rückblick) über der Schranke liegen
     b = E.schranke(C.ETA_T, C.ETA_K)
     assert b == pytest.approx(401, abs=0.5)
-    assert [f for f in C.ETA_FAKTOREN if faktoren[f] > b] == [0.25, 0.5, 8.0, 16.0] and [h for h, r in horizonte.items() if r > b] == [0.01, 10.0, 100.0]
+    assert [f for f in C.ETA_FAKTOREN if faktoren[f] > b] == [0.25, 0.5, 16.0] and [h for h, r in horizonte.items() if r > b] == [0.01, 10.0, 100.0]
 
 
 def test_zwei_regret_masse():
@@ -249,4 +249,4 @@ def test_preset_werte_in_der_readme():
     gezielt = ev.analysiere(ev.Settings(**C.PRESETS["30 Prozent gezielt"]))["kurven"]
     assert gezielt["ucb1"].ende == pytest.approx(2162, abs=20) and gezielt["ts"].ende == pytest.approx(78, abs=8) and gezielt["exp3"].ende == pytest.approx(108, abs=10)
     zufall = ev.analysiere(ev.Settings(**C.PRESETS["Reiner Zufall"]))["kurven"]
-    assert zufall["ucb1"].ende == pytest.approx(310, abs=8) and zufall["ts"].ende == pytest.approx(68, abs=6) and zufall["exp3"].ende == pytest.approx(262, abs=10)
+    assert zufall["ucb1"].ende == pytest.approx(310, abs=8) and zufall["ts"].ende == pytest.approx(68, abs=6) and zufall["exp3"].ende == pytest.approx(263, abs=10)
