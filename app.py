@@ -282,7 +282,7 @@ st.markdown("---")
 st.subheader("⚖️ Zwei Regret-Maße")
 st.markdown(
     "Der **Regret im Rückblick** vergleicht mit der besten Station der *gezogenen* Tabelle, der **Pseudo-Regret** mit der Station mit dem größten *Erwartungswert*. Bei einer Zufallstabelle ist der Unterschied "
-    "im Erwartungswert E[maximale Spaltensumme] − T·θ*; er hängt nicht vom Verfahren ab, denn die Tabelle weiß nichts von dessen Zufall (eigene Überlegung). Dass der Pseudo-Regret im Erwartungswert höchstens so groß ist wie der im Rückblick, steht bei Slivkins (Bem. 5.4)."  # lint-ok: dezimalpunkt
+    "im Erwartungswert E[maximale Spaltensumme] − T·θ*; er hängt nicht vom Verfahren ab, denn die Tabelle weiß nichts von dessen Zufall (eigene Überlegung). Dass der Pseudo-Regret im Erwartungswert höchstens so groß ist wie der im Rückblick, steht bei Slivkins (arXiv-Fassung v8, Bem. 5.5)."  # lint-ok: dezimalpunkt
 )
 if s.art == "zufall":
     tabelle = []

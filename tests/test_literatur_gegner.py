@@ -1,4 +1,4 @@
-"""Gelesene Aussagen der Literatur an eigenen Messungen: Satz 11.2 und Übung 11.2 (Lattimore und Szepesvári), Pseudo-Regret höchstens so groß wie der Regret im Rückblick (Slivkins, Bem. 5.4)."""
+"""Gelesene Aussagen der Literatur an eigenen Messungen: Satz 11.2 und Übung 11.2 (Lattimore und Szepesvári), Pseudo-Regret höchstens so groß wie der Regret im Rückblick (Slivkins, Bem. 5.5)."""
 
 import math
 
